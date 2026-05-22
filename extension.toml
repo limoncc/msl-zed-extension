@@ -1,0 +1,16 @@
+id = "metal-shading-language"
+name = "Metal Shading Language"
+version = "0.1.0"
+schema_version = 1
+authors = ["limoncc@icloud.com"]
+description = "Metal Shading Language (MSL) support for Zed"
+repository = "https://github.com/limoncc/msl-zed-extension"
+languages = ["languages/metal"]
+
+[lib]
+kind = "Rust"
+version = "0.7.0"
+
+[language_servers.msl-lsp]
+name = "MSL LSP Server"
+languages = ["Metal"]
