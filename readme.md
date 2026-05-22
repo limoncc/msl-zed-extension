@@ -1,5 +1,21 @@
 # 前提条件:安装语言服务器(Prerequisite: Install language server)
 
+验证环境：
+
+```bash
+# 检查 Xcode CLT
+xcode-select -p
+
+# 检查 Metal 编译器
+xcrun -sdk macosx metal --version
+
+# 检查 GPU 和 Metal 版本
+system_profiler SPDisplaysDataType | grep -i metal
+
+# 检查 SDK 中是否有 MetalPerformancePrimitives (Metal 4.0+)
+xcrun --sdk macosx --show-sdk-path | xargs -I{} find {}/System/Library/Frameworks -name "MetalPerformancePrimitives*" 2>/dev/null
+```
+
 源码编译安装
 
 ```shell
