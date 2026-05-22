@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: ["*"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          targets: wasm32-wasip2
+
+      - name: Build (wasm)
+        run: cargo build --target wasm32-wasip2 --release
+
+      - name: Test (host)
+        run: cargo test
+
+      - name: Upload extension.wasm
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-wasm
+          path: target/wasm32-wasip2/release/msl_zed_extension.wasm
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build]
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          targets: wasm32-wasip2
+
+      - name: Build
+        run: cargo build --target wasm32-wasip2 --release
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/wasm32-wasip2/release/msl_zed_extension.wasm
+          generate_release_notes: true
