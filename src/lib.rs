@@ -44,28 +44,22 @@ impl MslExtension {
         )?;
 
         let (os, arch) = zed::current_platform();
-        let asset_name = format!(
-            "msl-lsp-server-{}-{}",
-            match arch {
-                zed::Architecture::Aarch64 => "aarch64",
-                zed::Architecture::X8664 => "x86_64",
-                zed::Architecture::X86 => "x86",
-            },
-            match os {
-                zed::Os::Mac => "apple-darwin.tar.gz",
-                zed::Os::Linux => "unknown-linux-gnu.tar.gz",
-                zed::Os::Windows => "pc-windows-msvc.zip",
-            },
-        );
+        if os != zed::Os::Mac {
+            return Err("仅支持 macOS 平台".to_string());
+        }
+        if arch != zed::Architecture::Aarch64 {
+            return Err("仅支持 Apple Silicon (arm64) 架构".to_string());
+        }
+        let asset_name = "msl-lsp-server-aarch64-macos";
 
         let asset = release
             .assets
             .iter()
-            .find(|asset| asset.name == asset_name)
+            .find(|a| a.name == asset_name)
             .ok_or_else(|| format!("未找到匹配的发布资源: {}", asset_name))?;
 
         let version_dir = format!("msl-lsp-server-{}", release.version);
-        let binary_path = format!("{}/bin/{}{}", version_dir, MSL_LSP_BINARY, if os == zed::Os::Windows { ".exe" } else { "" });
+        let binary_path = format!("{}/{}", version_dir, MSL_LSP_BINARY);
 
         if !std::path::Path::new(&binary_path).exists() {
             zed::set_language_server_installation_status(
@@ -73,13 +67,11 @@ impl MslExtension {
                 &zed::LanguageServerInstallationStatus::Downloading,
             );
 
+            // 下载原始二进制文件
             zed::download_file(
                 &asset.download_url,
-                &version_dir,
-                match os {
-                    zed::Os::Windows => zed::DownloadedFileType::Zip,
-                    _ => zed::DownloadedFileType::GzipTar,
-                },
+                &binary_path,
+                zed::DownloadedFileType::Uncompressed,
             )
             .map_err(|e| format!("下载语言服务器失败: {}", e))?;
 
